@@ -67,3 +67,31 @@ run "without_webhook_plans_nothing" {
     error_message = "Without the webhook, the module creates nothing."
   }
 }
+
+run "deprecated_snowflake_inputs_are_accepted" {
+  command = plan
+
+  # The arguments that callers of earlier versions pass, such as
+  # tilores-saas-deployment.
+  variables {
+    snowflake                            = true
+    snowflake_ingest_concurrency         = 1
+    core_config_layer_arn                = "arn:aws:lambda:eu-central-1:123456789012:layer:test-tilores-rule-config:1"
+    core_entity_bucket_arn               = "arn:aws:s3:::test-tilores-entity"
+    core_execution_plan_bucket_arn       = "arn:aws:s3:::test-tilores-execution-plan"
+    core_scavenger_dead_letter_queue_arn = "arn:aws:sqs:eu-central-1:123456789012:test-tilores-scavenger-dead-letter-queue"
+    core_scavenger_dead_letter_queue_id  = "https://sqs.eu-central-1.amazonaws.com/123456789012/test-tilores-scavenger-dead-letter-queue"
+    core_environment_variables           = { RULE_CONFIG = "/opt/rule-config.json" }
+    core_policy_arn                      = "arn:aws:iam::123456789012:policy/test-tilores-lambda-core"
+  }
+
+  assert {
+    condition     = output.api_url == "" && output.snowflake_api_access_role_arn == ""
+    error_message = "The deprecated outputs must stay empty."
+  }
+
+  assert {
+    condition     = length(module.lambda_webhook_entity_stream) == 1
+    error_message = "The deprecated inputs must not change the webhook."
+  }
+}
